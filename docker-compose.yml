@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # PhishShield FastAPI Backend
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: phishield-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - LOG_LEVEL=info
+    volumes:
+      - ./phishing_detector_api.py:/app/phishing_detector_api.py
+    command: uvicorn phishing_detector_api:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - phishield-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: PostgreSQL for threat database
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: phishield-db
+  #   environment:
+  #     POSTGRES_USER: phishield
+  #     POSTGRES_PASSWORD: secure_password
+  #     POSTGRES_DB: phishing_detection
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - phishield-network
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U phishield"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+  # Optional: Redis for caching
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: phishield-cache
+  #   ports:
+  #     - "6379:6379"
+  #   networks:
+  #     - phishield-network
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+networks:
+  phishield-network:
+    driver: bridge
+
+# volumes:
+#   postgres_data:
+
+# Usage:
+# docker-compose up                    # Start all services
+# docker-compose logs -f api           # View API logs
+# docker-compose exec api bash         # Access API container
+# docker-compose down                  # Stop and remove containers
