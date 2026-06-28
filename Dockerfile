@@ -21,9 +21,8 @@ WORKDIR /app
 
 # Install runtime dependencies (including Chromium for Playwright)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    chromium-browser \
+    chromium \
     libglib2.0-0 \
-    libgconf-2-4 \
     libx11-6 \
     libx11-xcb1 \
     libxcb1 \
@@ -53,14 +52,14 @@ ENV PATH=/root/.local/bin:$PATH \
 # Copy application code
 COPY phishing_detector_api.py .
 
+# Download Playwright browsers (must run before switching to non-root user)
+RUN python -m playwright install chromium
+
 # Create non-root user for security
 RUN useradd -m -u 1000 phishield && \
     chown -R phishield:phishield /app
 
 USER phishield
-
-# Download Playwright browsers
-RUN python -m playwright install chromium
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
